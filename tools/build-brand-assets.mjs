@@ -2,13 +2,13 @@
    Uso: node tools/build-brand-assets.mjs
    Requiere: sharp (npm install sharp). Todo parte de los SVG reales de la marca. */
 import sharp from "sharp";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = process.cwd();
 const A = (p) => join(ROOT, "assets", p);
 const B = (p) => join(ROOT, "assets", "brand", p);
-for (const d of ["logos", "icons", "watermarks", "social", "print", "brandbook"]) mkdirSync(B(d), { recursive: true });
+for (const d of ["logos", "icons", "watermarks", "social", "print", "brandbook", "web"]) mkdirSync(B(d), { recursive: true });
 
 // ── Paleta de marca (regla 60·30·10) ──────────────────────────────
 const C = {
@@ -214,6 +214,13 @@ async function brandbookAids() {
 
 (async () => {
   await logos(); await icons(); await watermarks(); await social(); await print(); await brandbookAids();
-  writeFileSync(B("manifest.json"), JSON.stringify(manifest, null, 2));
-  console.log(`Generados ${manifest.length} activos de marca.`);
+  // El manifiesto incluye todo lo que vive en assets/brand (también las
+  // imágenes web y las láminas creadas con tools/build-web-and-brandbook-images.py).
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = join(dir, e.name);
+    return e.isDirectory() ? walk(full) : [full.replace(ROOT + "/", "")];
+  });
+  const all = [...new Set([...manifest, ...walk(join(ROOT, "assets", "brand"))])].sort();
+  writeFileSync(B("manifest.json"), JSON.stringify(all, null, 2));
+  console.log(`Manifiesto con ${all.length} activos de marca.`);
 })().catch((e) => { console.error(e); process.exit(1); });

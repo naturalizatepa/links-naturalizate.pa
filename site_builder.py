@@ -11,14 +11,16 @@ import json
 from html import escape
 from pathlib import Path
 
-from pages_content import EMAIL, FAQ, PAGES, WHATSAPP
+from pages_content import EMAIL, FAQ, GEO, PAGES, PHONE, SOCIAL_PROFILES, WHATSAPP
 from services_data import ALL_SERVICES, CATEGORIES, CATEGORY_BY_SLUG, GROUP_BY_CATEGORY, LEGAL_GROUPS
 
 ROOT = Path(__file__).resolve().parent
 
-# Dominio público del sitio. Déjelo vacío mientras no exista un despliegue:
-# canonical, og:url y og:image solo se emiten cuando este valor no está vacío.
-SITE = ""
+# Dominio público del sitio, con barra final. Es el ÚNICO lugar a cambiar si el
+# dominio final difiere: de aquí salen canonical, og:url, og:image absoluta, el
+# sitemap y la directiva Sitemap de robots.txt. Déjelo vacío para trabajar en
+# local sin emitir URLs absolutas.
+SITE = "https://naturalizate.pa/"
 
 MAP = "https://www.google.com/maps/search/?api=1&amp;query=Ciudad+de+Panama"
 GUIDE = "https://naturalizatepa.github.io/naturalizate-pa/guia.html"
@@ -145,8 +147,17 @@ SEARCH = '''<div class="search-region">
     </div>'''
 
 
-HERO = '''<figure class="hero-banner">
-      <img src="assets/img/oficina-panama.jpg" alt="Imagen ilustrativa de una oficina jurídica con vista a la Ciudad de Panamá" width="1728" height="576" fetchpriority="high" />
+# Hero con las variantes que ya genera tools/build-web-and-brandbook-images.py:
+# WebP para navegadores modernos y JPG como respaldo, ambos con srcset.
+# La caja del hero es 1040/513 y la foto 2,84:1: object-fit recorta el ancho, así
+# que el navegador necesita ~1,4 veces el ancho de la caja para no reescalar.
+HERO_SIZES = "(max-width: 1100px) 140vw, 1456px"
+
+HERO = f'''<figure class="hero-banner">
+      <picture>
+        <source type="image/webp" srcset="assets/brand/web/hero-oficina-480.webp 480w, assets/brand/web/hero-oficina-720.webp 720w, assets/brand/web/hero-oficina-1040.webp 1040w, assets/brand/web/hero-oficina-1728.webp 1728w" sizes="{HERO_SIZES}" />
+        <img src="assets/brand/web/hero-oficina-1040.jpg" srcset="assets/brand/web/hero-oficina-480.jpg 480w, assets/brand/web/hero-oficina-720.jpg 720w, assets/brand/web/hero-oficina-1040.jpg 1040w, assets/brand/web/hero-oficina-1728.jpg 1728w" sizes="{HERO_SIZES}" alt="Imagen ilustrativa de una oficina jurídica con vista a la Ciudad de Panamá" width="1728" height="608" fetchpriority="high" />
+      </picture>
       <figcaption>Imagen ilustrativa</figcaption>
     </figure>'''
 
@@ -171,7 +182,7 @@ def footer():
           <div class="contact-row"><span class="contact-symbol" aria-hidden="true">◔</span><div><strong>WhatsApp</strong><a href="{WHATSAPP}" target="_blank" rel="noopener noreferrer">+507 6255-7583</a></div></div>
           <div class="contact-row"><span class="contact-symbol" aria-hidden="true">✉</span><div><strong>Correo electrónico</strong><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
           <div class="contact-row"><span class="contact-symbol" aria-hidden="true">§</span><div><strong>Idoneidad</strong><address>No. 25795<br />Corte Suprema de Justicia de Panamá</address></div></div>
-          <div class="contact-row"><span class="contact-symbol" aria-hidden="true">↗</span><div><strong>Más información</strong><a href="areas-de-practica.html">Áreas de práctica</a><a href="propiedades.html">Operaciones inmobiliarias</a><a href="honorarios.html">Criterios de honorarios</a><a href="herramientas.html">Preparar una consulta</a><a href="{GUIDE}" target="_blank" rel="noopener noreferrer">Guía de naturalización</a><a href="descargo.html">Descargo y aviso legal</a><a href="brandbook.html">Manual de marca</a></div></div>
+          <div class="contact-row"><span class="contact-symbol" aria-hidden="true">↗</span><div><strong>Más información</strong><a href="areas-de-practica.html">Áreas de práctica</a><a href="propiedades.html">Operaciones inmobiliarias</a><a href="honorarios.html">Criterios de honorarios</a><a href="herramientas.html">Preparar una consulta</a><a href="{GUIDE}" target="_blank" rel="noopener noreferrer">Guía de naturalización</a><a href="descargo.html">Descargo y aviso legal</a><a href="brandbook.html">Brand Book</a><a href="biblebook.html">Brand Bible</a></div></div>
         </section>
         <section class="footer-map-col" aria-labelledby="footer-map-title">
           <h2 id="footer-map-title">Ubicación</h2>
@@ -191,7 +202,7 @@ def structured_data():
         "@id": (SITE + "#despacho") if SITE else "#despacho",
         "name": "Alfonso Villarreal",
         "description": "Despacho de abogados en Ciudad de Panamá: estrategia legal, negociación, representación y prevención en asuntos civiles, corporativos, patrimoniales, inmobiliarios, familiares, migratorios y laborales.",
-        "telephone": "+507 6255-7583",
+        "telephone": PHONE,
         "email": EMAIL,
         "areaServed": "PA",
         "address": {
@@ -199,6 +210,12 @@ def structured_data():
             "addressLocality": "Ciudad de Panamá",
             "addressCountry": "PA",
         },
+        "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": GEO["latitude"],
+            "longitude": GEO["longitude"],
+        },
+        "sameAs": SOCIAL_PROFILES,
         "founder": {"@type": "Person", "name": "Alfonso Villarreal", "jobTitle": "Abogado"},
         "knowsAbout": [group["title"] for group in LEGAL_GROUPS],
     }
@@ -269,13 +286,21 @@ def build_page(filename, page):
     title = escape(page["title"], quote=True)
     description = escape(page["description"], quote=True)
     home = page.get("home", False)
-    robots = page.get("robots", "noindex, follow")
+    # Las páginas del catálogo se indexan; solo el 404 y los documentos internos
+    # de marca (brandbook, biblebook, archivos estáticos) quedan fuera del índice.
+    robots = page.get("robots", "index, follow")
     canonical = page.get("canonical")
     if canonical is None and SITE:
         canonical = SITE if home else SITE + filename
     canonical_tag = f'<link rel="canonical" href="{canonical}" />' if canonical else ""
     og_url = f'<meta property="og:url" content="{canonical}" />' if canonical else ""
-    og_image = f'<meta property="og:image" content="{SITE}og-image.png" />' if SITE else ""
+    # og:image se emite siempre: sin dominio público la ruta queda relativa, que
+    # es válida mientras el sitio se sirve desde su propia raíz.
+    og_image = f'''<meta property="og:image" content="{SITE}og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Alfonso Villarreal · Abogado en Panamá. Estrategia legal antes de la demanda." />'''
     main = f'''<main class="shell main-shell{' is-home' if home else ' is-inner'}" id="contenido">
     {HERO if home else ''}
     {SEARCH}
@@ -301,6 +326,7 @@ def build_page(filename, page):
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{title}" />
     <meta name="twitter:description" content="{description}" />
+    <meta name="twitter:image" content="{SITE}og-image.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
     <link rel="icon" type="image/svg+xml" href="assets/icono_v_balanza.svg" />
     <link rel="apple-touch-icon" href="assets/apple-touch-180.png" />
@@ -343,10 +369,10 @@ def build_catalog_index():
         for group in LEGAL_GROUPS
     )
     entries.extend([
-        {"title": "Retainer legal para propiedad horizontal", "detail": "Reina Legal · 3 paquetes", "href": "propiedad-horizontal.html", "terms": "propiedad horizontal retainer reina legal edificio condominio administrador junta directiva ley 284 asamblea acta reglamento morosidad"},
-        {"title": "Reina Legal Esencial", "detail": "Retainer PH · hasta 40 unidades", "href": "propiedad-horizontal.html#esencial", "terms": "paquete retainer propiedad horizontal basico prevencion"},
-        {"title": "Reina Legal Preventivo", "detail": "Retainer PH · 41 a 120 unidades", "href": "propiedad-horizontal.html#preventivo", "terms": "paquete retainer propiedad horizontal asambleas morosidad reglamento"},
-        {"title": "Reina Legal Integral", "detail": "Retainer PH · más de 120 unidades", "href": "propiedad-horizontal.html#integral", "terms": "paquete retainer propiedad horizontal uso mixto torres gobernanza"},
+        {"title": "Retainer legal para propiedad horizontal", "detail": "Retainer Legal · 3 paquetes", "href": "propiedad-horizontal.html", "terms": "propiedad horizontal retainer legal edificio condominio administrador junta directiva ley 284 asamblea acta reglamento morosidad"},
+        {"title": "Retainer Esencial", "detail": "Retainer PH · hasta 40 unidades", "href": "propiedad-horizontal.html#esencial", "terms": "paquete retainer propiedad horizontal basico prevencion"},
+        {"title": "Retainer Preventivo", "detail": "Retainer PH · 41 a 120 unidades", "href": "propiedad-horizontal.html#preventivo", "terms": "paquete retainer propiedad horizontal asambleas morosidad reglamento"},
+        {"title": "Retainer Integral", "detail": "Retainer PH · más de 120 unidades", "href": "propiedad-horizontal.html#integral", "terms": "paquete retainer propiedad horizontal uso mixto torres gobernanza"},
         {"title": "Auditoría legal del PH", "detail": "Diagnóstico con costo", "href": "propiedad-horizontal.html#auditoria", "terms": "auditoria legal propiedad horizontal diagnostico documentos precio"},
         {"title": "Honorarios y propuestas", "detail": "Alcance por escrito", "href": "honorarios.html", "terms": "precio costo tarifa honorarios propuesta orientacion gratuita auditoria"},
         {"title": "Contáctenos", "detail": "WhatsApp, correo y ubicación", "href": "contacto.html", "terms": "contacto telefono email whatsapp direccion"},
@@ -364,8 +390,8 @@ def build_catalog_index():
 
 
 def build_seo():
-    """robots.txt siempre; sitemap.xml solo cuando exista dominio público (SITE).
-    Las páginas conservan su meta robots propia mientras no haya despliegue."""
+    """robots.txt y sitemap.xml. El sitemap solo se escribe con dominio público
+    (SITE); el robots.txt siempre apunta a él cuando existe."""
     lines = ["User-agent: *", "Allow: /"]
     if SITE:
         lines.append(f"Sitemap: {SITE}sitemap.xml")
@@ -374,7 +400,7 @@ def build_seo():
         return 0
     urls = []
     for filename, page in PAGES.items():
-        if filename == "404.html" or page.get("robots", "noindex, follow").startswith("noindex"):
+        if filename == "404.html" or page.get("robots", "index, follow").startswith("noindex"):
             continue
         loc = SITE if page.get("home") else SITE + filename
         priority = "1.0" if page.get("home") else "0.7"

@@ -14,6 +14,31 @@ from services_data import CATEGORIES, CATEGORY_BY_SLUG, GROUP_BY_CATEGORY, LEGAL
 
 WHATSAPP = "https://wa.me/50762557583?text=Hola%2C%20quisiera%20conversar%20sobre%20un%20asunto%20legal%20con%20el%20despacho%20Alfonso%20Villarreal."
 EMAIL = "Villarreallawyers@proton.me"
+PHONE = "+507 6255-7583"
+
+
+def price_html(price):
+    """Evita cortes feos en los precios: «Desde B/. 850» queda junto y solo
+    se permite el salto antes del «+ tasas»."""
+    text = escape(price)
+    text = text.replace("Desde B/. ", "Desde\u00a0B/.\u00a0")
+    text = text.replace(" + ", " +\u00a0")
+    text = text.replace("/mes", "/\u00a0mes")
+    return text
+
+
+# Perfiles públicos del despacho: alimentan `sameAs` del datos estructurados,
+# que es cómo Google asocia la firma con sus cuentas oficiales.
+SOCIAL_PROFILES = [
+    "https://www.tiktok.com/@naturalizate.pa",
+    "https://www.instagram.com/naturalizate.pa/",
+    "https://www.linkedin.com/in/naturalizate-pa/",
+]
+
+# Coordenadas de Ciudad de Panamá para `geo`. El despacho no publica una
+# dirección con calle, así que se usa el centro de la ciudad: si se abre una
+# oficina con dirección exacta, actualizar aquí junto con la dirección.
+GEO = {"latitude": 8.9824, "longitude": -79.5199}
 NATURALIZATE = "https://naturalizatepa.github.io/naturalizate-pa/"
 GUIDE = NATURALIZATE + "guia.html"
 
@@ -76,7 +101,7 @@ FAQ = [
         "Sí. El primer contacto y la orientación general no tienen costo. No incluyen revisión de documentos ni un dictamen: eso es precisamente la auditoría del caso, que sí se cobra porque exige leer el expediente, contrastarlo con la norma y entregar un criterio por escrito.",
     ),
     (
-        "¿Qué es el retainer legal Reina Legal para propiedad horizontal?",
+        "¿Qué es el retainer legal para propiedad horizontal?",
         "Es un acompañamiento mensual para administradores y juntas directivas de edificios y condominios. Incluye revisión de convocatorias, actas, contratos y estrategia de cobro según el nivel contratado. Antes de iniciar se realiza una auditoría legal del PH, que se cotiza aparte, y luego se propone por escrito el paquete y sus límites.",
     ),
     (
@@ -112,21 +137,16 @@ def home():
         </article>'''
         for group in LEGAL_GROUPS
     )
-    faqs = "\n".join(
-        f'''<div class="faq-item">
-          <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-{index}"><span class="faq-num">{index:02d}</span>{escape(question)}<span class="faq-mark" aria-hidden="true">+</span></button></h3>
-          <div class="faq-a" id="faq-{index}" hidden><p>{escape(answer)}</p></div>
-        </div>'''
-        for index, (question, answer) in enumerate(FAQ, 1)
-    )
+    faqs = faq_block(FAQ)
+
     return f'''<div class="content-columns home-columns">
       <article class="article-main">
         <h1>Estrategia legal antes de la demanda.</h1>
         <div class="article-text home-article">
-          <figure class="portrait"><img src="assets/foto_alfonso.jpg" alt="Retrato del Lic. Alfonso Villarreal" width="480" height="720" /><figcaption>Lic. Alfonso Villarreal</figcaption></figure>
+          <figure class="portrait"><picture><source type="image/webp" srcset="assets/brand/web/retrato-alfonso-320.webp 320w, assets/brand/web/retrato-alfonso-480.webp 480w, assets/brand/web/retrato-alfonso-800.webp 800w" sizes="(max-width: 560px) 245px, 150px" /><img src="assets/brand/web/retrato-alfonso-480.jpg" srcset="assets/brand/web/retrato-alfonso-320.jpg 320w, assets/brand/web/retrato-alfonso-480.jpg 480w, assets/brand/web/retrato-alfonso-800.jpg 800w" sizes="(max-width: 560px) 245px, 150px" alt="Retrato del Lic. Alfonso Villarreal" width="480" height="480" /></picture><figcaption>Lic. Alfonso Villarreal</figcaption></figure>
           <p>Recuperar, negociar, proteger y prevenir. El despacho explica qué opciones existen, qué riesgo tiene cada una y cuál es el siguiente paso antes de comprometer recursos en un proceso.</p>
           <p>Alfonso Villarreal es abogado en la República de Panamá, con idoneidad No. 25795. El trabajo empieza por comprender el problema, revisar los documentos y definir una ruta de negociación, prevención o representación. Si demandar no conviene, el despacho lo dice.</p>
-          <p>La práctica integra asuntos <strong>civiles, corporativos, patrimoniales, inmobiliarios, familiares, migratorios y laborales</strong>. También ofrece recuperación de activos, asesoría jurídica externa, capacitaciones para equipos y el <strong>retainer legal Reina Legal para propiedad horizontal</strong>.</p>
+          <p>La práctica integra asuntos <strong>civiles, corporativos, patrimoniales, inmobiliarios, familiares, migratorios y laborales</strong>. También ofrece recuperación de activos, asesoría jurídica externa, capacitaciones para equipos y el <strong>retainer legal para propiedad horizontal</strong>.</p>
           <p>Cada servicio se delimita después de una revisión individual: no se presumen tarifas, resultados ni plazos por el nombre de una categoría. El alcance se presenta por escrito antes de contratar.</p>
           <p>La naturalización panameña se atiende además bajo la submarca <a href="migracion.html#naturalizacion-panama">Naturalízate.pa</a>, con una guía pública de requisitos y una ruta de evaluación propia.</p>
           <p class="signature"><strong>Lic. Alfonso Villarreal</strong><br />Abogado · Idoneidad No. 25795</p>
@@ -154,7 +174,7 @@ def home():
           <p class="door-price">Por proyecto <small>Propuesta con tareas incluidas y excluidas</small></p>
           <p>Estructuración societaria, revisión contractual, propiedad intelectual, permisos y acompañamiento recurrente para equipos que toman decisiones.</p>
           <p class="door-subhead">Se revisa</p>
-          <ul class="check-list"><li>Constitución, cambios y cierre de entidades.</li><li>Contratos comerciales y auditoría contractual.</li><li>Marcas y registros sanitarios.</li><li>Permisos de trabajo y cumplimiento laboral.</li><li>Departamento jurídico externo.</li><li>Retainer legal Reina Legal para propiedad horizontal.</li></ul>
+          <ul class="check-list"><li>Constitución, cambios y cierre de entidades.</li><li>Contratos comerciales y auditoría contractual.</li><li>Marcas y registros sanitarios.</li><li>Permisos de trabajo y cumplimiento laboral.</li><li>Departamento jurídico externo.</li><li>Retainer legal para propiedad horizontal.</li></ul>
           <p class="door-subhead">No incluye</p>
           <ul class="check-list muted"><li>Representación sin mandato escrito.</li><li>Resultados ante autoridades.</li><li>Auditoría contable o financiera.</li><li>Decisiones de negocio del cliente.</li></ul>
           <a class="button-primary door-cta" href="contacto.html?perfil=empresa">Consultar como empresa <span aria-hidden="true">→</span></a>
@@ -168,11 +188,11 @@ def home():
       <div class="inline-actions" style="margin-top:18px"><a class="button-primary" href="areas-de-practica.html">Ver el catálogo completo <span aria-hidden="true">→</span></a><a class="text-action" href="honorarios.html">Cómo se cotiza</a></div>
     </section>
     <section class="home-band alt" id="retainer-ph">
-      <div class="band-head"><span class="eyebrow">Nuevo · Retainer legal Reina Legal</span><h2>El edificio no necesita más abogados. <em>Necesita prevención.</em></h2><p>Un acompañamiento mensual para administradores y juntas directivas de propiedad horizontal: reglamento, asambleas, actas, contratos y cobro revisados antes de que se conviertan en conflicto.</p></div>
+      <div class="band-head"><span class="eyebrow">Nuevo · Retainer legal</span><h2>El edificio no necesita más abogados. <em>Necesita prevención.</em></h2><p>Un acompañamiento mensual para administradores y juntas directivas de propiedad horizontal: reglamento, asambleas, actas, contratos y cobro revisados antes de que se conviertan en conflicto.</p></div>
       <div class="retainer-mini-grid">
-        <article class="retainer-mini"><span class="package-tag">Nivel 1</span><h3>Reina Legal Esencial</h3><p>Hasta 40 unidades. Ordena convocatorias, actas y contratos básicos con respaldo documental.</p><p class="retainer-from">Desde B/. 350/mes</p></article>
-        <article class="retainer-mini featured"><span class="package-tag">Nivel 2</span><h3>Reina Legal Preventivo</h3><p>41–120 unidades. Suma asambleas, morosidad, reglamento y un informe trimestral para la junta.</p><p class="retainer-from">Desde B/. 750/mes</p></article>
-        <article class="retainer-mini"><span class="package-tag">Nivel 3</span><h3>Reina Legal Integral</h3><p>Más de 120 unidades o uso mixto. Gobierno, contratos, cobro prejudicial y acompañamiento permanente.</p><p class="retainer-from">Desde B/. 1,450/mes</p></article>
+        <article class="retainer-mini"><span class="package-tag">Nivel 1</span><h3>Retainer Esencial</h3><p>Hasta 40 unidades. Ordena convocatorias, actas y contratos básicos con respaldo documental.</p><p class="retainer-from">Desde B/. 350/mes</p></article>
+        <article class="retainer-mini featured"><span class="package-tag">Nivel 2</span><h3>Retainer Preventivo</h3><p>41–120 unidades. Suma asambleas, morosidad, reglamento y un informe trimestral para la junta.</p><p class="retainer-from">Desde B/. 750/mes</p></article>
+        <article class="retainer-mini"><span class="package-tag">Nivel 3</span><h3>Retainer Integral</h3><p>Más de 120 unidades o uso mixto. Gobierno, contratos, cobro prejudicial y acompañamiento permanente.</p><p class="retainer-from">Desde B/. 1,450/mes</p></article>
       </div>
       <div class="orientation-inline"><span aria-hidden="true">§</span><p>{ORIENTATION_NOTE}</p></div>
       <div class="inline-actions"><a class="button-primary" href="propiedad-horizontal.html">Ver el retainer y los tres paquetes <span aria-hidden="true">→</span></a><a class="text-action" href="propiedad-horizontal.html#auditoria">Qué incluye la auditoría</a></div>
@@ -197,7 +217,7 @@ def home():
     </section>
     <section class="home-band" id="perfil">
       <div class="profile-grid">
-        <figure class="profile-photo"><img src="assets/foto_alfonso.jpg" alt="Lic. Alfonso Villarreal, abogado en Panamá" width="480" height="720" loading="lazy" /><figcaption>Lic. Alfonso Villarreal · Idoneidad No. 25795</figcaption></figure>
+        <figure class="profile-photo"><picture><source type="image/webp" srcset="assets/brand/web/retrato-alfonso-320.webp 320w, assets/brand/web/retrato-alfonso-480.webp 480w, assets/brand/web/retrato-alfonso-800.webp 800w" sizes="(max-width: 560px) 190px, 160px" /><img src="assets/brand/web/retrato-alfonso-480.jpg" srcset="assets/brand/web/retrato-alfonso-320.jpg 320w, assets/brand/web/retrato-alfonso-480.jpg 480w, assets/brand/web/retrato-alfonso-800.jpg 800w" sizes="(max-width: 560px) 190px, 160px" alt="Lic. Alfonso Villarreal, abogado en Panamá" width="480" height="480" loading="lazy" /></picture><figcaption>Lic. Alfonso Villarreal · Idoneidad No. 25795</figcaption></figure>
         <div>
           <span class="eyebrow">El despacho</span>
           <h2>Una firma que dice la verdad y luego ejecuta.</h2>
@@ -217,6 +237,7 @@ def home():
       <div class="band-head"><span class="eyebrow">Preguntas frecuentes</span><h2>Lo que conviene saber antes de escribir.</h2><p>Respuestas generales sobre alcance, honorarios y forma de trabajo.</p></div>
       <div class="faq-list">{faqs}</div>
     </section>
+<script type="application/ld+json">{faq_jsonld(FAQ)}</script>
     <section class="home-band" id="calificacion">
       <div class="band-head"><span class="eyebrow">Prepare su consulta</span><h2>Cinco datos para ordenar el primer mensaje.</h2><p>Esta herramienta no emite un dictamen, no calcula impuestos y no guarda datos: prepara un mensaje de WhatsApp para que usted lo revise y decida si lo envía.</p></div>
       <form class="qual-form" data-qual-form>
@@ -253,10 +274,11 @@ def practice_index():
                 f'<li><a href="{cat["slug"]}.html#{svc["slug"]}"><span class="pa-svc-title">{escape(svc["title"])}</span><small>{escape(svc["description"])}</small></a></li>'
                 for svc in cat["services"]
             )
-            subs.append(f'''<details class="pa-details pa-level2">
+            subs.append(f'''<details class="pa-details pa-level2" id="cat-{cat['slug']}">
             <summary class="pa-summary pa-sub-summary"><span class="pa-title">{escape(cat['title'])}</span><span class="pa-count">{len(cat['services'])} servicios</span>{CHEVRON}</summary>
             <div class="pa-body">
               <p class="pa-intro">{escape(cat['intro'])}</p>
+              <div class="pa-product"><span class="pa-product-kicker">Producto principal</span><strong>{escape(cat['product']['name'])}</strong><p>{escape(cat['product']['summary'])}</p><a href="{cat['slug']}.html#producto-principal">{escape(cat['product']['cta'])} <span aria-hidden="true">→</span></a></div>
               <ul class="pa-services">{services}</ul>
               <a class="pa-more" href="{cat['slug']}.html">Ver el área completa <span aria-hidden="true">→</span></a>
             </div>
@@ -272,6 +294,10 @@ def practice_index():
           </div>
         </details>
       </section>''')
+    jump_links = "".join(
+        f'<a href="#{group["slug"]}">{escape(group["number"])} · {escape(group["title"])}</a>'
+        for group in LEGAL_GROUPS
+    )
     return f'''<div class="content-columns">
       <article class="article-main">
         <div class="page-heading">
@@ -281,6 +307,8 @@ def practice_index():
       <span class="count-chip">{sum(len(cat['services']) for cat in CATEGORIES)} servicios en {len(LEGAL_GROUPS)} áreas del derecho</span>
     </div>
         {orientation_note()}
+        <nav class="catalog-map" aria-label="Ir a un área del derecho"><span class="catalog-map-label">Ir a un área</span><div class="catalog-map-links">{jump_links}</div></nav>
+        <div class="catalog-tools"><p><strong>Catálogo completo.</strong> Abra un área y luego una subsección. También puede desplegar todo para revisar el catálogo de corrido.</p><div class="catalog-tool-group"><button class="catalog-tool" type="button" data-expand-all>Expandir todo</button><button class="catalog-tool" type="button" data-collapse-all>Contraer todo</button></div></div>
         {''.join(sections)}
         <div class="route-next"><h2>¿No ve exactamente su caso?</h2><p>Descríbalo y le indicaremos si el despacho puede asumirlo y en qué condiciones.</p><a class="button-primary" href="contacto.html">Consultar mi asunto <span aria-hidden="true">→</span></a></div>
       </article>
@@ -290,6 +318,22 @@ def practice_index():
 
 def category_page(category):
     group = GROUP_BY_CATEGORY[category["slug"]]
+    product = category["product"]
+    product_items = "".join(f"<li>{escape(item)}</li>" for item in product["includes"])
+    product_panel = f'''<section class="product-panel" id="producto-principal">
+          <div class="product-head">
+            <span class="product-kicker">Producto principal</span>
+            <h2>{escape(product['name'])}</h2>
+            <p class="product-summary">{escape(product['summary'])}</p>
+          </div>
+          <div class="product-cols">
+            <div class="product-col"><h3>Para quién</h3><p>{escape(product['for_who'])}</p></div>
+            <div class="product-col"><h3>Qué incluye</h3><ul class="check-list">{product_items}</ul></div>
+            <div class="product-col product-deliver"><h3>Qué recibe</h3><p>{escape(product['deliverable'])}</p><p class="product-price">{price_html(product['price'])}</p><a class="button-primary" href="contacto.html?area={quote(category['title'])}&amp;servicio={quote(product['name'])}">{escape(product['cta'])} <span aria-hidden="true">→</span></a></div>
+          </div>
+          <p class="product-note">El producto principal es la puerta de entrada del área. El alcance definitivo se confirma por escrito después de revisar documentos; los demás servicios de esta página se contratan por separado.</p>
+        </section>
+        '''
     services = "\n".join(
         f'''<a href="contacto.html?servicio={quote(item['title'])}&amp;area={quote(category['title'])}" id="{item['slug']}"><span>{category['number']} {index:02d}</span><strong>{escape(item['title'])}</strong><small>{escape(item['description'])}</small><small class="persona-line"><strong>Para quién:</strong> {escape(item['persona'])}</small></a>'''
         for index, item in enumerate(category["services"], 1)
@@ -306,6 +350,7 @@ def category_page(category):
       <p>{escape(category['intro'])}</p>
       <span class="count-chip">{len(category['services'])} servicios para evaluar</span>
         </div>
+        {product_panel}
         <section class="audience-panel">
           <span class="eyebrow">A quién ayudamos</span>
           <h2>El servicio se explica desde su situación, no desde el trámite.</h2>
@@ -316,6 +361,7 @@ def category_page(category):
         <div class="article-list">{services}</div>
         {special}
         {orientation_note()}
+        <section class="content-section" id="preguntas"><span class="eyebrow">Preguntas frecuentes</span><h2>Lo que conviene saber antes de empezar.</h2>{faq_block(_faq_items_for(category))}</section>
         <div class="route-next"><h2>La ruta comienza por los hechos.</h2><p>La primera conversación no tiene costo y sirve para saber si hace falta una revisión formal. La auditoría del caso se cotiza antes de iniciar.</p><a class="button-primary" href="contacto.html?area={quote(category['title'])}">Hablar con el despacho <span aria-hidden="true">→</span></a></div>
       </article>
       {sidebar("Otras áreas", category['slug'])}
@@ -345,7 +391,7 @@ def properties():
 
 def fees():
     rows = "\n".join(
-        f'''<tr><th scope="row"><a href="{cat['slug']}.html">{escape(cat['title'])}</a></th><td>{len(cat['services'])} servicios · alcance según el caso.</td><td>Propuesta por escrito</td></tr>'''
+        f'''<tr><th scope="row"><a href="{cat['slug']}.html">{escape(cat['title'])}</a></th><td><a href="{cat['slug']}.html#producto-principal">{escape(cat['product']['name'])}</a><br><small>{escape(cat['product']['price'])}</small></td><td>{len(cat['services'])} servicios · alcance según el caso.</td><td>Propuesta por escrito</td></tr>'''
         for cat in CATEGORIES
     )
     return f'''<div class="content-columns">
@@ -358,15 +404,15 @@ def fees():
         {orientation_note()}
         <section class="content-section" id="retainer-ph">
           <span class="eyebrow">Retainer legal · Propiedad horizontal</span>
-          <h2>Tres niveles Reina Legal, un mismo criterio preventivo.</h2>
+          <h2>Tres niveles del Retainer Legal, un mismo criterio preventivo.</h2>
           <p>El retainer es mensual y se contrata después de una auditoría legal del edificio, que se cotiza aparte. Los montos indicados son un punto de partida referencial: el paquete definitivo depende de unidades, torres, uso mixto y estado documental.</p>
           <div class="table-scroll" tabindex="0" role="region" aria-label="Paquetes del retainer de propiedad horizontal">
-            <table class="fees-table"><caption>Paquetes del retainer Reina Legal</caption>
+            <table class="fees-table"><caption>Paquetes del retainer legal</caption>
               <thead><tr><th scope="col">Paquete</th><th scope="col">Para quién</th><th scope="col">Desde</th></tr></thead>
               <tbody>
-                <tr><th scope="row"><a href="propiedad-horizontal.html#esencial">Reina Legal Esencial</a></th><td>Hasta 40 unidades, administración interna o con poco respaldo jurídico.</td><td>B/. 350/mes</td></tr>
-                <tr><th scope="row"><a href="propiedad-horizontal.html#preventivo">Reina Legal Preventivo</a></th><td>41–120 unidades con administradora externa y junta directiva activa.</td><td>B/. 750/mes</td></tr>
-                <tr><th scope="row"><a href="propiedad-horizontal.html#integral">Reina Legal Integral</a></th><td>Más de 120 unidades, uso mixto, varias torres o conflicto recurrente.</td><td>B/. 1,450/mes</td></tr>
+                <tr><th scope="row"><a href="propiedad-horizontal.html#esencial">Retainer Esencial</a></th><td>Hasta 40 unidades, administración interna o con poco respaldo jurídico.</td><td>B/. 350/mes</td></tr>
+                <tr><th scope="row"><a href="propiedad-horizontal.html#preventivo">Retainer Preventivo</a></th><td>41–120 unidades con administradora externa y junta directiva activa.</td><td>B/. 750/mes</td></tr>
+                <tr><th scope="row"><a href="propiedad-horizontal.html#integral">Retainer Integral</a></th><td>Más de 120 unidades, uso mixto, varias torres o conflicto recurrente.</td><td>B/. 1,450/mes</td></tr>
               </tbody>
             </table>
           </div>
@@ -374,8 +420,8 @@ def fees():
           <p class="legal-small">Montos en balboas (B/.), a la par del dólar estadounidense. No incluyen litigios, cobro judicial, gastos registrales ni erogaciones de terceros; esos conceptos se cotizan por separado.</p>
         </section>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de áreas y propuestas; desplace horizontalmente si es necesario">
-          <table class="fees-table"><caption>Áreas del despacho y criterio de propuesta</caption>
-            <thead><tr><th scope="col">Área</th><th scope="col">Qué se define</th><th scope="col">Honorarios</th></tr></thead>
+          <table class="fees-table"><caption>Áreas del despacho, producto principal y criterio de propuesta</caption>
+            <thead><tr><th scope="col">Área</th><th scope="col">Producto principal</th><th scope="col">Qué se define</th><th scope="col">Honorarios</th></tr></thead>
             <tbody>{rows}</tbody>
           </table>
         </div>
@@ -536,7 +582,7 @@ def propiedad_horizontal():
         {
             "id": "esencial",
             "tag": "Nivel 1",
-            "name": "Reina Legal Esencial",
+            "name": "Retainer Esencial",
             "target": "PH de hasta 40 unidades con administración interna o un administrador con poco respaldo jurídico.",
             "summary": "Ordenar lo básico para que las decisiones del año no dependan de modelos copiados de otro edificio.",
             "price": "B/. 350",
@@ -553,7 +599,7 @@ def propiedad_horizontal():
         {
             "id": "preventivo",
             "tag": "Nivel 2 · Más solicitado",
-            "name": "Reina Legal Preventivo",
+            "name": "Retainer Preventivo",
             "target": "PH de 41 a 120 unidades con administradora externa y junta directiva activa.",
             "summary": "El nivel para edificios que ya tienen conflictos recurrentes y necesitan criterio antes de cada asamblea.",
             "price": "B/. 750",
@@ -571,7 +617,7 @@ def propiedad_horizontal():
         {
             "id": "integral",
             "tag": "Nivel 3",
-            "name": "Reina Legal Integral",
+            "name": "Retainer Integral",
             "target": "PH de más de 120 unidades, uso mixto, varias torres o comunidades con conflicto persistente.",
             "summary": "Gobierno del edificio completo: juntas, contratos, cobro prejudicial y exposición de directivos bajo control.",
             "price": "B/. 1,450",
@@ -619,14 +665,32 @@ def propiedad_horizontal():
     ]
     audit_list = "".join(f"<li>{escape(item)}</li>" for item in audit_items)
 
+    product = category["product"]
+    product_items = "".join(f"<li>{escape(item)}</li>" for item in product["includes"])
+    product_panel = f'''<section class="product-panel" id="producto-principal">
+          <div class="product-head">
+            <span class="product-kicker">Producto principal</span>
+            <h2>{escape(product['name'])}</h2>
+            <p class="product-summary">{escape(product['summary'])}</p>
+          </div>
+          <div class="product-cols">
+            <div class="product-col"><h3>Para quién</h3><p>{escape(product['for_who'])}</p></div>
+            <div class="product-col"><h3>Qué incluye</h3><ul class="check-list">{product_items}</ul></div>
+            <div class="product-col product-deliver"><h3>Qué recibe</h3><p>{escape(product['deliverable'])}</p><p class="product-price">{price_html(product['price'])}</p><a class="button-primary" href="#paquetes">{escape(product['cta'])} <span aria-hidden="true">→</span></a></div>
+          </div>
+          <p class="product-note">El retainer se contrata después de una auditoría legal inicial, que se cotiza aparte. Los montos son referenciales y se confirman por escrito según unidades, torres, uso mixto y estado documental.</p>
+        </section>
+        '''
+
     return f'''<div class="content-columns">
       <article class="article-main">
         <div class="page-heading">
       <span class="eyebrow">Retainer legal · Propiedad horizontal</span>
       <h1>Prevenir el conflicto cuesta menos que administrarlo.</h1>
-      <p>Retainer legal Reina Legal para administradores y juntas directivas de edificios y condominios. Reglamento, asambleas, actas, contratos y cobro revisados antes de que se conviertan en demanda.</p>
+      <p>Retainer legal para administradores y juntas directivas de edificios y condominios. Reglamento, asambleas, actas, contratos y cobro revisados antes de que se conviertan en demanda.</p>
       <span class="count-chip">3 paquetes · Ley 284 de 2022</span>
         </div>
+        {product_panel}
         {orientation_note()}
 
         <section class="content-section" id="problema">
@@ -684,9 +748,9 @@ def propiedad_horizontal():
             <table class="fees-table market-table"><caption>Segmentos de mercado y necesidad dominante</caption>
               <thead><tr><th scope="col">Segmento</th><th scope="col">Dolor dominante</th><th scope="col">Paquete sugerido</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Hasta 40 unidades</th><td>Decisiones sin respaldo jurídico, presupuesto ajustado y junta sin experiencia.</td><td>Reina Legal Esencial</td></tr>
-                <tr><th scope="row">41–120 unidades</th><td>Morosidad, asambleas disputadas y contratos heredados sin salida.</td><td>Reina Legal Preventivo</td></tr>
-                <tr><th scope="row">Más de 120 unidades o uso mixto</th><td>Gobernanza compleja, varias torres, contratos grandes y exposición de directivos.</td><td>Reina Legal Integral</td></tr>
+                <tr><th scope="row">Hasta 40 unidades</th><td>Decisiones sin respaldo jurídico, presupuesto ajustado y junta sin experiencia.</td><td>Retainer Esencial</td></tr>
+                <tr><th scope="row">41–120 unidades</th><td>Morosidad, asambleas disputadas y contratos heredados sin salida.</td><td>Retainer Preventivo</td></tr>
+                <tr><th scope="row">Más de 120 unidades o uso mixto</th><td>Gobernanza compleja, varias torres, contratos grandes y exposición de directivos.</td><td>Retainer Integral</td></tr>
               </tbody>
             </table>
           </div>
@@ -732,7 +796,7 @@ def propiedad_horizontal():
 
         <div class="orientation-inline"><span aria-hidden="true">§</span><p>{ORIENTATION_NOTE}</p></div>
 
-        <div class="route-next"><h2>¿Su edificio tiene una asamblea o un conflicto próximo?</h2><p>Empiece por la orientación gratuita. Si el caso requiere revisión documental, le indicaremos el costo de la auditoría antes de abrir expediente. No se prometen resultados ni plazos que dependan de la asamblea, de la autoridad o de la contraparte.</p><a class="button-primary" href="contacto.html?area=Propiedad%20horizontal&amp;servicio=Retainer%20Reina%20Legal">Solicitar orientación <span aria-hidden="true">→</span></a></div>
+        <div class="route-next"><h2>¿Su edificio tiene una asamblea o un conflicto próximo?</h2><p>Empiece por la orientación gratuita. Si el caso requiere revisión documental, le indicaremos el costo de la auditoría antes de abrir expediente. No se prometen resultados ni plazos que dependan de la asamblea, de la autoridad o de la contraparte.</p><a class="button-primary" href="contacto.html?area=Propiedad%20horizontal&amp;servicio=Retainer%20Legal">Solicitar orientación <span aria-hidden="true">→</span></a></div>
         <p class="legal-small">Fuentes generales: Ley 284 de 14 de febrero de 2022, Gaceta Oficial 29476-C, que subroga la Ley 31 de 2010; Ley 467 de 24 de abril de 2025, Gaceta Oficial 30265. Verifique siempre el texto vigente y su aplicación al caso concreto.</p>
       </article>
       <aside class="related-sidebar" aria-label="Contenido del retainer">
@@ -760,6 +824,154 @@ def not_found():
     </div>'''
 
 
+# Bloques de preguntas que se muestran (y se enriquecen con FAQPage).
+# Preguntas propuestas para la línea de guías long-tail; sin cifrar plazos ni
+# montos que no son públicos con certeza.
+PH_FAQS = [
+    (
+        "¿Qué incluye exactamente el retainer legal para propiedad horizontal?",
+        "Es un acompañamiento mensual a administradores y juntas directivas de edificios y condominios: revisión de convocatorias y actas, revisión de contratos y reglamento, estrategia de morosidad y criterio escrito antes de cada decisión importante. El paquete definitivo se delimita después de la auditoría del edificio, que se cotiza aparte.",
+    ),
+    (
+        "¿En qué se diferencia entre un retainer y contratar un abogado para un solo asunto?",
+        "El retainer cubre los frentes que se repiten durante el año: convocatorias, actas, contratos, consultas rápidas y criterio documentado. Un encargo puntual se activa para una decisión concreta y termina cuando se resuelve. El retainer es útil cuando hay varios frentes con tensión durante el tiempo.",
+    ),
+    (
+        "¿La auditoría del edificio incluye una opinión vinculante?",
+        "No. La auditoría lee documentos, los contrasta con la ley vigente y entrega un diagnóstico por escrito con matriz de riesgo y plan de trabajo. No sustituye una opinión jurídica sobre un asunto específico ni garantiza un resultado ni un plazo que dependa de autoridades o terceros.",
+    ),
+    (
+        "¿Cuándo conviene empezar con el retainer en lugar de esperar a un conflicto?",
+        "Conviene cuando un edificio tiene convocatorias, actas, contratos o morosidad que se vuelven recurrentes, o cuando la junta quiere dejar prontas fichas de decisión y comunicaciones. Si no hay excusa ni documento que explique por qué se hizo lo que se hizo, el riesgo se repite del lado del que responde.",
+    ),
+    (
+        "¿Los montos del retainer se prometen con las unidades que publica el sitio?",
+        "Los montos referenciales publicados por el sitio son un punto de partida para los tres niveles Retainer Legal; el paquete definitivo y su precio se confirman después de la auditoría del edificio, con alcance, exclusiones y condiciones de terminación por escrito.",
+    ),
+]
+
+
+def faq_block(items, css_class="faq-list"):
+    lista = "\n".join(
+        f'''<div class="faq-item">
+          <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-{index}"><span class="faq-num">{index:02d}</span>{escape(question)}<span class="faq-mark" aria-hidden="true">+</span></button></h3>
+          <div class="faq-a" id="faq-{index}" hidden><p>{escape(answer)}</p></div>
+        </div>'''
+        for index, (question, answer) in enumerate(items, 1)
+    )
+    return f'<div class="{css_class}">{lista}</div>'
+
+
+def faq_jsonld(items):
+    return json.dumps(
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in items
+        ]},
+        ensure_ascii=False, separators=(",", ":"),
+    )
+
+# Títulos para resultados de búsqueda. El nombre completo del área se conserva
+# como H1 y en el menú; en <title> se usa una forma que, con el sufijo de marca,
+# no supere los ~60 caracteres y no se trunque en Google.
+def _faq_items_for(category):
+    """Preguntas frecuentes de cada área, alineadas con su producto principal.
+
+    Se usan en la página y en los datos estructurados FAQPage. No prometen
+    resultados ni plazos: explican alcance, punto de entrada y límites.
+    """
+    if category["slug"] == "propiedad-horizontal":
+        return PH_FAQS
+    product = category["product"]
+    includes = " ".join(product["includes"][:3])
+    return [
+        (
+            f"¿Qué incluye {product['name'].lower()}?",
+            f"{product['summary']} El alcance base comprende: {includes} El detalle definitivo se confirma por escrito después de revisar los documentos del caso.",
+        ),
+        (
+            f"¿Para quién es {product['name'].lower()}?",
+            product["for_who"],
+        ),
+        (
+            "¿Cómo empieza y cuánto cuesta?",
+            f"La orientación inicial es gratuita y sirve para saber si el despacho puede ayudar. Si hace falta una revisión formal, la auditoría del caso se cotiza antes de iniciar. El producto principal parte de {product['price']}, y el monto final depende del alcance y de los documentos.",
+        ),
+        (
+            "¿Se garantizan resultados o plazos?",
+            "No. Las decisiones dependen de autoridades, contrapartes y terceros. El despacho explica riesgos, etapas y alternativas, pero no promete aprobaciones, montos de recuperación ni fechas que no controla.",
+        ),
+    ]
+
+
+CATEGORY_SEO_TITLES = {
+    "litigios": "Litigios civiles y penales",
+    "patrimonio": "Protección patrimonial y sucesiones",
+    "propiedad-intelectual": "Propiedad intelectual y marcas",
+    "bienes-raices": "Bienes raíces e inmuebles",
+}
+
+
+def category_jsonld(category):
+    """Datos estructurados de cada ficha de área: el servicio en sí, el catálogo
+    de trámites que incluye y la ruta de navegación que la página muestra."""
+    group = GROUP_BY_CATEGORY[category["slug"]]
+    filename = f"{category['slug']}.html"
+    service = {
+        "@type": "Service",
+        "name": category["title"],
+        "serviceType": category["title"],
+        "description": category["intro"],
+        "url": filename,
+        "areaServed": {"@type": "Country", "name": "Panamá"},
+        "provider": {
+            "@type": "Attorney",
+            "name": "Alfonso Villarreal",
+            "telephone": PHONE,
+            "email": EMAIL,
+        },
+        "hasOfferCatalog": {
+            "@type": "OfferCatalog",
+            "name": f"Trámites de {category['title']}",
+            "itemListElement": [
+                {
+                    "@type": "Offer",
+                    "itemOffered": {
+                        "@type": "Service",
+                        "name": service_item["title"],
+                        "description": service_item["description"],
+                    },
+                }
+                for service_item in category["services"]
+            ],
+        },
+    }
+    breadcrumbs = {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "index.html"},
+            {"@type": "ListItem", "position": 2, "name": "Áreas de práctica", "item": "areas-de-practica.html"},
+            {
+                "@type": "ListItem",
+                "position": 3,
+                "name": group["title"],
+                "item": f"areas-de-practica.html#{group['slug']}",
+            },
+            {"@type": "ListItem", "position": 4, "name": category["title"]},
+        ],
+    }
+    faqs = _faq_items_for(category)
+    graph = {
+        "@context": "https://schema.org",
+        "@graph": [service, breadcrumbs]
+    }
+    if faqs:
+        graph["@graph"].append({"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]})
+    return '<script type="application/ld+json">' + json.dumps(
+        graph, ensure_ascii=False, separators=(",", ":")
+    ) + "</script>"
+
+
 PAGES = {
     "index.html": {
         "title": "Alfonso Villarreal · Abogado en Panamá",
@@ -781,25 +993,25 @@ PAGES = {
         "body": properties(),
     },
     "propiedad-horizontal.html": {
-        "title": "Retainer legal para propiedad horizontal | Alfonso Villarreal",
-        "description": "Retainer legal Reina Legal para administradores y juntas directivas de PH: reglamento, asambleas, actas, contratos y cobro. Tres paquetes y auditoría con costo.",
+        "title": "Retainer legal propiedad horizontal | Alfonso Villarreal",
+        "description": "Retainer legal para administradores y juntas directivas de PH: reglamento, asambleas, actas, contratos y cobro. Tres paquetes y auditoría con costo.",
         "active": "ph",
         "body": propiedad_horizontal(),
         "jsonld": '<script type="application/ld+json">' + json.dumps({
             "@context": "https://schema.org",
             "@type": "Service",
-            "name": "Retainer legal Reina Legal para propiedad horizontal",
+            "name": "Retainer legal para propiedad horizontal",
             "serviceType": "Asesoría legal preventiva en propiedad horizontal",
             "areaServed": "PA",
             "provider": {"@type": "Attorney", "name": "Alfonso Villarreal"},
             "description": "Acompañamiento mensual a administradores y juntas directivas de edificios y condominios bajo la Ley 284 de 2022. La orientación inicial es gratuita; la auditoría de cada caso se cotiza aparte.",
             "hasOfferCatalog": {
                 "@type": "OfferCatalog",
-                "name": "Paquetes Reina Legal",
+                "name": "Paquetes Retainer Legal",
                 "itemListElement": [
-                    {"@type": "Offer", "name": "Reina Legal Esencial", "description": "Hasta 40 unidades. Convocatorias, actas y contratos básicos."},
-                    {"@type": "Offer", "name": "Reina Legal Preventivo", "description": "41 a 120 unidades. Asambleas, morosidad, reglamento e informe trimestral."},
-                    {"@type": "Offer", "name": "Reina Legal Integral", "description": "Más de 120 unidades o uso mixto. Gobierno, contratos, cobro prejudicial y acompañamiento permanente."},
+                    {"@type": "Offer", "name": "Retainer Esencial", "description": "Hasta 40 unidades. Convocatorias, actas y contratos básicos."},
+                    {"@type": "Offer", "name": "Retainer Preventivo", "description": "41 a 120 unidades. Asambleas, morosidad, reglamento e informe trimestral."},
+                    {"@type": "Offer", "name": "Retainer Integral", "description": "Más de 120 unidades o uso mixto. Gobierno, contratos, cobro prejudicial y acompañamiento permanente."},
                 ],
             },
         }, ensure_ascii=False, separators=(",", ":")) + "</script>",
@@ -847,8 +1059,9 @@ for _category in CATEGORIES:
     if _category["slug"] == "propiedad-horizontal":
         continue
     PAGES[f"{_category['slug']}.html"] = {
-        "title": f"{_category['title']} | Alfonso Villarreal",
+        "title": f"{CATEGORY_SEO_TITLES.get(_category['slug'], _category['title'])} | Alfonso Villarreal",
         "description": _category["intro"],
         "active": "category",
         "body": category_page(_category),
+        "jsonld": category_jsonld(_category),
     }

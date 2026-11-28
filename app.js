@@ -354,6 +354,20 @@ for (const button of document.querySelectorAll("[data-share]")) {
   });
 }
 
+/* Áreas de práctica: controles para desplegar o contraer todo el catálogo. */
+const practiceDetails = [...document.querySelectorAll(".pa-details")];
+for (const button of document.querySelectorAll("[data-expand-all], [data-collapse-all]")) {
+  button.addEventListener("click", () => {
+    const open = button.hasAttribute("data-expand-all");
+    practiceDetails.forEach((item) => { item.open = open; });
+    button.blur();
+    if (open) {
+      const first = document.querySelector(".pa-group");
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+}
+
 /* Áreas de práctica: al llegar con un #ancla, desplegar la sección apuntada
    (y cualquier subsección ancestro) para que el enlace del menú no quede oculto. */
 function openHashDetails() {
